@@ -59,6 +59,8 @@ button{cursor:pointer}
 .section{display:flex;flex-direction:column;gap:14px}
 .section-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.src{border-radius:10px;padding:9px 14px;font-size:14px;border:1px solid var(--line);border-left:4px solid var(--done);background:var(--surface);margin-top:-6px}.src.none{border-left-color:var(--plan)}
+.chip .org{font-style:italic}
 .banner{background:var(--accent-soft);border-radius:10px;padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 
 /* Summary */
@@ -178,7 +180,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
 <body>
 <main id="app" aria-live="polite"><p class="muted">Loading the planner…</p></main>
 
-<script id="p3-rules" type="application/json">{"reviewed": "2026-10-28", "source": "Washington University Bulletin 2026–27, Doctor of Medicine (public)", "calendar": {"start": "2026-01", "end": "2027-04"}, "rules": [{"id": "acr", "label": "Advanced Clinical Rotations (ACRs)", "kind": "min", "weeks": 12, "all": false, "tags": ["ACR"], "codes": [], "away": "any", "note": "Three 4-week ACRs, including the Internal Medicine ACR. The bulletin says the remaining two must be completed at WashU."}, {"id": "imacr", "label": "Internal Medicine ACR", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDICINE 9100"], "away": "any", "note": ""}, {"id": "kisc", "label": "KISCs", "kind": "min", "weeks": 8, "all": false, "tags": ["KISC"], "codes": [], "away": "any", "note": "MSTP students take none."}, {"id": "elec", "label": "Electives", "kind": "min", "weeks": 32, "all": false, "tags": ["ELEC"], "codes": [], "away": "any", "note": "Away electives and up to 4 weeks of Step 2 study count here."}, {"id": "cap", "label": "Phase 3 Capstone", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8040"], "away": "any", "note": ""}, {"id": "step", "label": "Step 2 study", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8010"], "away": "any", "note": "Step 1 study now happens before Phase 3. Counts toward electives; weeks over the limit don't count.", "from": "2027-01"}, {"id": "away", "label": "Away electives", "kind": "max", "weeks": 12, "all": false, "tags": [], "codes": ["MEDPHASE3 9998"], "away": "any", "note": ""}, {"id": "intl", "label": "International away electives", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 9999"], "away": "any", "note": ""}], "checklist": ["Pass the Comprehensive Clinical Exam (MEDICINE 8330)", "Take USMLE Step 1 before graduation", "Take USMLE Step 2 CK before graduation"], "deadlines": [], "notes": ["Phase 3 is 64 weeks. 56 must be credit (ACRs, KISCs, electives, Capstone); the other 8 are the cushion.", "Flex time, vacation, remediation and Phase 2 make-up all take up Phase 3 time without earning Phase 3 credit, so they all use up the cushion."], "length": 64, "credit": 56}</script>
+<script id="p3-rules" type="application/json">{"reviewed": "2026-10-28", "source": "Washington University Bulletin 2026–27, Doctor of Medicine (public)", "calendar": {"start": "2026-01", "end": "2027-04"}, "rules": [{"id": "acr", "label": "Advanced Clinical Rotations (ACRs)", "kind": "min", "weeks": 12, "all": false, "tags": ["ACR"], "codes": [], "away": "any", "note": "Three 4-week ACRs, including the Internal Medicine ACR. The bulletin says the remaining two must be completed at WashU."}, {"id": "imacr", "label": "Internal Medicine ACR", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDICINE 9100"], "away": "any", "note": ""}, {"id": "kisc", "label": "KISCs", "kind": "min", "weeks": 8, "all": false, "tags": ["KISC"], "codes": [], "away": "any", "note": "MSTP students take none."}, {"id": "elec", "label": "Electives", "kind": "min", "weeks": 32, "all": false, "tags": ["ELEC"], "codes": [], "away": "any", "note": "Away electives and up to 4 weeks of Step 2 study count here."}, {"id": "cap", "label": "Phase 3 Capstone", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8040"], "away": "any", "note": ""}, {"id": "step", "label": "Step 2 study", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8010"], "away": "any", "note": "Step 1 study now happens before Phase 3. Counts toward electives; weeks over the limit don't count.", "from": "2027-01"}, {"id": "away", "label": "Away electives", "kind": "max", "weeks": 12, "all": false, "tags": [], "codes": ["MEDPHASE3 9998"], "away": "any", "note": ""}, {"id": "intl", "label": "International away electives", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 9999"], "away": "any", "note": ""}], "checklist": ["Pass the Comprehensive Clinical Exam (MEDICINE 8330)", "Take USMLE Step 1 before graduation", "Take USMLE Step 2 CK before graduation"], "deadlines": [], "notes": ["Phase 3 is 64 weeks. 56 must be credit (ACRs, KISCs, electives, Capstone); the other 8 are flex time.", "Vacation, remediation and Phase 2 make-up all take up Phase 3 time without earning Phase 3 credit, so they all come out of flex time."], "length": 64, "credit": 56}</script>
 
 <script id="p3-catalog" type="application/json">[
 ["ANESTH 8000","General Anesthesiology (Clinical Elective)","4","ELEC FOURWO"],
@@ -405,7 +407,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     if (e.attrs.includes('ELEC')) return 'elec';
     return 'oth';
   };
-  const TYPE = { acr: ['ACR', '--t-acr'], kisc: ['KISC', '--t-kisc'], elec: ['Elective', '--t-elec'], cap: ['Capstone', '--t-cap'], flex: ['Flex / vacation', '--t-flex'], rem: ['Remediation', '--t-rem'], p2: ['Phase 2 make-up', '--t-p2'], oth: ['Other', '--t-oth'] };
+  const TYPE = { acr: ['ACR', '--t-acr'], kisc: ['KISC', '--t-kisc'], elec: ['Elective', '--t-elec'], cap: ['Capstone', '--t-cap'], flex: ['Flex time', '--t-flex'], rem: ['Remediation', '--t-rem'], p2: ['Phase 2 make-up', '--t-p2'], oth: ['Other', '--t-oth'] };
   // "Alongside" rotations (longitudinal electives, approved exceptions) earn credit without taking a block.
   // Workday lists the longitudinal electives under different codes than the bulletin.
   const ALIAS = { 'MEDINTER 8015': 'MSS 8010', 'MEDINTER 8016': 'MSS 8015' };
@@ -515,12 +517,29 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
   };
   function cushionState(cu) {
     if (cu.left < 0) return { cls: 'bad', head: `${plural(-cu.left, 'week')} short`, text: `Even if every open week becomes a credit rotation, you'd reach ${cu.credit + cu.open} of ${CREDIT()} credit weeks. Longitudinal electives (like Clinical Mentoring or IPE) earn credit alongside your blocks. They start on set dates and fill up, so talk to the Phase 3 Registration &amp; Electives Office early.`, action: '<button class="btn" data-act="goto-side">See longitudinal electives</button>' };
-    if (cu.left === 0) return { cls: 'zero', head: 'No cushion left', text: `Every open week has to be a credit rotation. Any flex, vacation or remediation from here puts you short.` };
-    return { cls: 'ok', head: `${plural(cu.left, 'week')} of cushion left`, text: `You can spend ${cu.left === 1 ? 'this week' : 'these weeks'} on flex, vacation or anything else without credit and still graduate on time.` };
+    if (cu.left === 0) return { cls: 'zero', head: 'No flex time left', text: `Every open week has to be a credit rotation. Any flex, vacation or remediation from here puts you short.` };
+    return { cls: 'ok', head: `${plural(cu.left, 'week')} of flex time left`, text: `You can spend ${cu.left === 1 ? 'this week' : 'these weeks'} on flex, vacation or anything else without credit and still graduate on time.` };
   }
+
+  // Where the plan came from: a Block Finder import (and what changed since), or typed in by hand.
+  const snap = e => JSON.stringify([e.code, e.name, e.attrs, e.weeks, e.half, e.ym, e.status, !!e.away]);
+  const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  function wdState() {
+    const planned = plan.entries.filter(e => e.status === 'planned').length;
+    if (!plan.wd) return { kind: 'none', planned };
+    const S = plan.wd.snap || {};
+    let changed = 0, added = 0;
+    plan.entries.forEach(e => { if (e.status === 'planned') return; if (!(e.id in S)) added++; else if (S[e.id] !== snap(e)) changed++; });
+    const removed = Object.keys(S).filter(id => !plan.entries.some(e => e.id === id)).length;
+    const age = Math.floor((Date.now() - new Date(plan.wd.at + 'T12:00:00')) / 864e5);
+    return { kind: 'wd', planned, edits: changed + added + removed, age, at: plan.wd.at };
+  }
+  const origin = e => { if (e.status === 'planned') return 'Not in Workday'; if (!plan.wd) return ''; const S = plan.wd.snap || {}; return !(e.id in S) ? 'Added here' : S[e.id] === snap(e) ? 'From Workday' : 'Edited here'; };
 
   function render() {
     const ev = evaluate(), cu = ev.cu;
+    const ws = wdState();
+    const cuNow = ws.planned ? cushion(plan.entries.filter(e => e.status !== 'planned')) : null;
     const mins = ev.rules.filter(x => x.r.kind === 'min');
     const maxes = ev.rules.filter(x => x.r.kind === 'max');
     const reviewed = RULES.reviewed ? new Date(RULES.reviewed + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -532,20 +551,26 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       <p class="meta">Plan your post-clerkship rotations against the graduation requirements. Rules from the ${esc(RULES.source)}${reviewed ? ', last reviewed ' + esc(reviewed) : ''}. Your plan stays in this browser.</p></div>
       <div class="row"><button class="btn primary" data-act="add">Add rotation</button></div></header>`;
 
+    if (!plan.example && plan.entries.length) {
+      h += ws.kind === 'wd'
+        ? `<div class="src wd"><b>${ws.edits ? 'From' : 'Matches'} your Workday schedule as of ${esc(fmtDay(ws.at))}</b>${ws.planned ? `, plus <b>${plural(ws.planned, 'planned rotation')}</b> that ${ws.planned === 1 ? "isn't" : "aren't"} in Workday (dashed below)` : ''}.${ws.edits ? ` ${plural(ws.edits, 'change')} to completed or registered rotations made here since then.` : ''}${ws.age > 14 ? ' Bring it in again from Block Finder to refresh.' : ''}</div>`
+        : `<div class="src none"><b>Typed in by hand.</b> Not checked against Workday${ws.planned ? `; ${plural(ws.planned, 'rotation')} ${ws.planned === 1 ? 'is' : 'are'} only planned` : ''}. Block Finder's <b>My blocks</b> view can bring in your Workday schedule.</div>`;
+    }
     if (plan.example) h += `<div class="banner"><span><b>This is an example plan,</b> not anyone's real schedule. It shows a student who made up a clerkship during Phase 3, then took remediation and a flex block.</span><button class="btn" data-act="clear-example">Clear it and start my own</button></div>`;
     else if (!plan.entries.length) h += `<div class="banner"><span>Set your Phase 3 dates under "Your schedule," add what you've done or registered for, then plan the rest. Have Block Finder? Its <b>My blocks</b> view can fill this in from Workday.</span><button class="btn" data-act="example">Show an example plan</button></div>`;
 
     // Summary: credit weeks and the cushion
     h += `<section class="section" aria-labelledby="sum-h"><div class="section-head"><h2 id="sum-h">Graduation requirements</h2>
-      <div class="legend"><span style="--c:var(--done)">Completed</span><span style="--c:var(--reg)">Registered</span><span style="--c:var(--plan)">Planned</span></div></div>
+      <div class="legend"><span style="--c:var(--done)">Completed</span><span style="--c:var(--reg)">Registered</span><span style="--c:var(--plan)">Planned (not in Workday)</span></div></div>
       <div class="sumgrid">
         <div class="panel stack"><p class="flabel">Credit weeks</p><div class="big">${cu.credit}<small> / ${CREDIT()}</small></div>${bar(cu.creditS, CREDIT())}
           <p class="small muted">${cu.creditS.done} completed · ${cu.creditS.registered} registered · ${cu.creditS.planned} planned · <b>${cu.needed} still needed</b></p>
           ${cu.overs.length ? `<p class="small muted">${cu.overs.map(o => `${plural(o.weeks, 'week')} of ${esc(o.label.toLowerCase())} over the limit not counted.`).join(' ')}</p>` : ''}</div>
-        <div class="panel stack cush ${st.cls}"><p class="flabel">Cushion</p><div class="big">${esc(st.head)}</div>
+        <div class="panel stack cush ${st.cls}"><p class="flabel">Flex time left</p><div class="big">${esc(st.head)}</div>
           <p class="small">${st.text}</p>${st.action || ''}
-          <p class="small muted">Your Phase 3 is ${ymLabel(cu.win[0])} to ${ymLabel(cu.win[cu.win.length - 1])}: ${cu.windowWeeks} weeks, ${cu.open} of them still open. A standard Phase 3 has ${std} weeks of cushion (${LEN()} weeks minus ${CREDIT()} credit weeks).</p>
-          ${(cu.used.p2 || cu.used.rem || cu.used.flex || cu.excess) ? `<p class="small muted">Used so far: ${[cu.used.p2 && `Phase 2 make-up ${cu.used.p2}`, cu.used.rem && `remediation ${cu.used.rem}`, cu.used.flex && `flex / vacation ${cu.used.flex}`, cu.excess && `over-limit weeks ${cu.excess}`].filter(Boolean).join(' · ')}.</p>` : ''}</div>
+          <p class="small muted">Your Phase 3 is ${ymLabel(cu.win[0])} to ${ymLabel(cu.win[cu.win.length - 1])}: ${cu.windowWeeks} weeks, ${cu.open} of them still open. A standard Phase 3 has ${std} weeks of flex time (${LEN()} weeks minus ${CREDIT()} credit weeks).</p>
+          ${cuNow ? `<p class="small"><b>${cuNow.left < 0 ? plural(-cuNow.left, 'week') + ' short' : plural(cuNow.left, 'week') + ' left'}</b> counting only completed and registered rotations${plan.wd ? ' (what Workday has)' : ''}. The number above includes your ${plural(ws.planned, 'planned rotation')}.</p>` : ''}
+          ${(cu.used.p2 || cu.used.rem || cu.used.flex || cu.excess) ? `<p class="small muted">Used so far: ${[cu.used.p2 && `Phase 2 make-up ${cu.used.p2}`, cu.used.rem && `remediation ${cu.used.rem}`, cu.used.flex && `flex time ${cu.used.flex}`, cu.excess && `over-limit weeks ${cu.excess}`].filter(Boolean).join(' · ')}.</p>` : ''}</div>
       </div>`;
     if (ev.warns.length) h += `<div class="warns">${ev.warns.map(w => `<div class="warn${w.bad ? ' bad' : ''}">${w.t}</div>`).join('')}</div>`;
     h += `<div class="reqs">${mins.map(x => `<div class="req"><div class="top"><h3>${esc(x.r.label)}</h3>${pill(x)}</div>${bar(x.s, x.r.weeks)}
@@ -629,18 +654,18 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     const when = e.exception ? `${plural(e.weeks, 'credit week')}, approved exception` : isLong(e) ? `${plural(e.weeks, 'credit week')}, longitudinal` : e.half === 'full' ? (e.weeks > 4 ? `${e.weeks} weeks` : 'Full block') : e.half === 'ab' ? 'Weeks 1–2' : 'Weeks 3–4';
     return `<button class="chip st-${e.status}${conflict.has(e.id) ? ' conflict' : ''}" style="--tc:var(${col})" data-act="edit" data-id="${e.id}">
       <span class="ct">${continued ? '↳ ' : ''}${esc(e.name)}</span>
-      <span class="cm"><span class="typetag">${lab}</span><span>${when}</span><span>${STATUS[e.status]}</span>${e.away ? '<span>Away</span>' : ''}${isNonCredit(e) ? '<span>No Phase 3 credit</span>' : ''}</span></button>`;
+      <span class="cm"><span class="typetag">${lab}</span><span>${when}</span><span>${STATUS[e.status]}</span>${origin(e) ? `<span class="org">${origin(e)}</span>` : ''}${e.away ? '<span>Away</span>' : ''}${isNonCredit(e) ? '<span>No Phase 3 credit</span>' : ''}</span></button>`;
   }
 
   function ruleLine(r) {
-    const what = [...(r.tags || []).map(t => ({ ACR: 'ACRs', KISC: 'KISCs', ELEC: 'electives', FLEX: 'flex / vacation' }[t] || t)), ...(r.codes || []).map(c => (BY_CODE[c] ? BY_CODE[c].name : c) + ' (' + c + ')')].join(', ') || 'Nothing selected';
+    const what = [...(r.tags || []).map(t => ({ ACR: 'ACRs', KISC: 'KISCs', ELEC: 'electives', FLEX: 'flex time' }[t] || t)), ...(r.codes || []).map(c => (BY_CODE[c] ? BY_CODE[c].name : c) + ' (' + c + ')')].join(', ') || 'Nothing selected';
     const where = r.away === 'away' ? ', away only' : r.away === 'home' ? ', at WashU only' : '';
     return `${what}${where}`;
   }
   function rulesView() {
     const base = `<div class="rl"><span>Phase 3 length</span><span class="rv">${LEN()} wk</span><span class="rd">${winMonths()} months of 4-week blocks. Set your own dates under "Your schedule."</span></div>
       <div class="rl"><span>Credit weeks required</span><span class="rv">At least ${CREDIT()} wk</span><span class="rd">ACRs, KISCs, electives and the Capstone. Longitudinal electives count too.</span></div>
-      <div class="rl"><span>Cushion</span><span class="rv">${LEN() - CREDIT()} wk</span><span class="rd">Flex, vacation, remediation, Phase 2 make-up and weeks over a limit all use it up.</span></div>`;
+      <div class="rl"><span>Flex time</span><span class="rv">${LEN() - CREDIT()} wk</span><span class="rd">Vacation, remediation, Phase 2 make-up and weeks over a limit all come out of it.</span></div>`;
     let h = `<div class="panel"><div class="rules-list">${base}${RULES.rules.filter(r => !r.all).map(r => `<div class="rl"${r.from && ymCmp(window_()[0], r.from) < 0 ? ' style="opacity:.55"' : ''}><span>${esc(r.label)}</span><span class="rv">${r.kind === 'max' ? 'At most' : 'At least'} ${r.weeks} wk</span><span class="rd">Counts: ${esc(ruleLine(r))}${r.note ? ' · ' + esc(r.note) : ''}${r.from ? ' · Applies if your Phase 3 starts in ' + esc(ymLabel(r.from)) + ' or later' + (ymCmp(window_()[0], r.from) < 0 ? ', so not to you.' : '.') : ''}</span></div>`).join('')}</div></div>`;
     if (RULES.notes.length) h += `<div class="notes">${RULES.notes.map(n => `<p class="muted">${esc(n)}</p>`).join('')}</div>`;
     return h;
@@ -648,7 +673,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
 
   // ---------- Add / edit modal ----------
   const SPECIAL = {
-    flex: { attrs: ['FLEX'], label: 'Flex / vacation', sub: 'No credit, but it takes up 2 weeks.', col: '--t-flex', weeks: [2, 2] },
+    flex: { attrs: ['FLEX'], label: 'Flex time (vacation, etc.)', sub: 'No credit, but it takes up 2 weeks.', col: '--t-flex', weeks: [2, 2] },
     rem: { attrs: ['REM'], label: 'Remediation', sub: 'Required time that earns no Phase 3 credit.', col: '--t-rem', weeks: [1, 8], named: 'What is it for? (optional)', ph: 'e.g. Surgery remediation' },
     p2: { attrs: ['P2'], label: 'Phase 2 make-up', sub: 'Counts toward Phase 2, not Phase 3, but it takes up Phase 3 time.', col: '--t-p2', weeks: [1, 12], named: 'What are you making up?', ph: 'e.g. Surgery clerkship', required: true }
   };
@@ -696,12 +721,12 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     const before = cushion(others), after = cushion(others.concat([e]));
     const delta = before.left - after.left;
     if (isNonCredit(e)) {
-      if (after.left < 0) return `<div class="preview bad">This uses ${plural(e.weeks, 'week')} of your cushion and leaves you <b>${plural(-after.left, 'week')} short</b> of the ${CREDIT()} credit weeks.</div>`;
-      if (after.left === 0) return `<div class="preview zero">This uses the last of your cushion. After this, every open week has to be a credit rotation.</div>`;
-      return `<div class="preview ok">This uses ${plural(e.weeks, 'week')} of your cushion. You'd have ${plural(after.left, 'week')} left.</div>`;
+      if (after.left < 0) return `<div class="preview bad">Adding this would use ${plural(e.weeks, 'week')} of your flex time and leave you <b>${plural(-after.left, 'week')} short</b> of the ${CREDIT()} credit weeks.</div>`;
+      if (after.left === 0) return `<div class="preview zero">Adding this would use the last of your flex time. After that, every open week has to be a credit rotation.</div>`;
+      return `<div class="preview ok">Adding this would use ${plural(e.weeks, 'week')} of your flex time. You'd have ${plural(after.left, 'week')} left.</div>`;
     }
-    if (delta > 0 && after.left < 0) return `<div class="preview bad">The ${plural(delta, 'week')} over a limit won't count as credit, which leaves you <b>${plural(-after.left, 'week')} short</b>.</div>`;
-    if (isLong(e) && after.left > before.left) return `<div class="preview ok">Adds ${plural(e.weeks, 'credit week')} without taking up a block. ${after.left < 0 ? 'You would still be ' + plural(-after.left, 'week') + ' short.' : after.left === 0 ? 'That closes the gap, with no cushion to spare.' : 'You would have ' + plural(after.left, 'week') + ' of cushion.'}</div>`;
+    if (delta > 0 && after.left < 0) return `<div class="preview bad">If you add this, the ${plural(delta, 'week')} over a limit won't count as credit, which leaves you <b>${plural(-after.left, 'week')} short</b>.</div>`;
+    if (isLong(e) && after.left > before.left) return `<div class="preview ok">Adding this would add ${plural(e.weeks, 'credit week')} without taking up a block. ${after.left < 0 ? 'You would still be ' + plural(-after.left, 'week') + ' short.' : after.left === 0 ? 'That closes the gap, with no cushion to spare.' : 'You would have ' + plural(after.left, 'week') + ' of flex time.'}</div>`;
     return '';
   }
 
@@ -721,7 +746,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       const res = CATALOG.filter(x => !q || (x.code + ' ' + (ALIAS[x.code] || '') + ' ' + (NICK[x.code] || '') + ' ' + x.title).toLowerCase().includes(q)).slice(0, 60);
       h += `<div class="field"><label for="m-q">Find a course</label><input id="m-q" type="search" autocomplete="off" placeholder="Name, department or code, e.g. MICU, KISC, EMED" value="${esc(M.q)}"></div>
         <div class="results" id="m-res">${res.map(x => { const [lab, col] = TYPE[typeOf({ code: x.code, attrs: x.attrs })]; return `<button class="res" style="--tc:var(${col})" data-act="pick" data-code="${esc(x.code)}"><span class="rt">${esc(x.name)}</span><span class="rc">${esc(x.code)}${ALIAS[x.code] ? ' · Workday ' + esc(ALIAS[x.code]) : ''}${x.kind && x.kind !== lab ? ' · ' + esc(x.kind) : ''}</span><span class="rw">${lab} · ${x.units ? x.units + ' wk' : x.min + '–' + x.max + ' wk'}</span></button>`; }).join('') || '<p class="small muted" style="padding:10px">No matches in the bulletin catalog.</p>'}</div>
-        <div class="row small"><span class="muted">Other options:</span><button class="btn" data-act="long-mode">Longitudinal elective</button><button class="btn" data-act="special" data-kind="flex">Flex / vacation</button><button class="btn" data-act="special" data-kind="rem">Remediation</button><button class="btn" data-act="special" data-kind="p2">Phase 2 make-up</button><button class="btn ghost" data-act="custom">Something else, by hand</button></div>`;
+        <div class="row small"><span class="muted">Other options:</span><button class="btn" data-act="long-mode">Longitudinal elective</button><button class="btn" data-act="special" data-kind="flex">Flex time (vacation, etc.)</button><button class="btn" data-act="special" data-kind="rem">Remediation</button><button class="btn" data-act="special" data-kind="p2">Phase 2 make-up</button><button class="btn ghost" data-act="custom">Something else, by hand</button></div>`;
     } else {
       const [lab, col] = TYPE[typeOf({ code: d.code, attrs: d.attrs || (c ? c.attrs : []) })];
       const change = M.id ? '' : '<button class="btn ghost" data-act="unpick">Change</button>';
@@ -792,7 +817,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       mk('MEDPHASE3 7040', 3, 'full', 'done'), mk('MEDICINE 9150', 4, 'full', 'done'),
       mk('MEDPHASE3 8010', 5, 'full', 'done', { weeks: 4 }), mk('EMED 8021', 6, 'full', 'done'),
       mk('MEDICINE 9100', 7, 'full', 'registered'),
-      sp('flex', 'Flex / vacation', 8, 'ab', 2, 'registered'), mk('MEDICINE 8135', 8, 'cd', 'registered'),
+      sp('flex', 'Flex time', 8, 'ab', 2, 'registered'), mk('MEDICINE 8135', 8, 'cd', 'registered'),
       mk('MEDPHASE3 7010', 9, 'full', 'registered'), mk('PSY 8005', 10, 'full', 'planned'),
       mk('PEDS 9100', 11, 'full', 'planned'), mk('NEUROL 8201', 12, 'full', 'planned'),
       mk('RADIOL 8005', 13, 'full', 'planned'), mk('ANESTH 8000', 14, 'full', 'planned'),
@@ -910,9 +935,9 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     else if (a === 'half') { syncDraft(); ui.modal.draft.half = b.dataset.half; renderModal(); }
     else if (a === 'm-save') saveModal();
     else if (a === 'm-del') { plan.entries = plan.entries.filter(x => x.id !== ui.modal.id); save(); closeModal(); render(); toast('Removed'); }
-    else if (a === 'example') { plan.entries = examplePlan(); plan.example = true; save(); render(); }
-    else if (a === 'clear-example') { plan.entries = []; plan.example = false; save(); render(); }
-    else if (a === 'wipe') { if (b.dataset.confirm) { plan.entries = []; plan.checks = {}; plan.example = false; save(); render(); toast('Plan cleared'); } else { b.dataset.confirm = '1'; b.textContent = 'Tap again to clear everything'; } }
+    else if (a === 'example') { plan.entries = examplePlan(); plan.example = true; delete plan.wd; save(); render(); }
+    else if (a === 'clear-example') { plan.entries = []; plan.example = false; delete plan.wd; save(); render(); }
+    else if (a === 'wipe') { if (b.dataset.confirm) { plan.entries = []; plan.checks = {}; plan.example = false; delete plan.wd; save(); render(); toast('Plan cleared'); } else { b.dataset.confirm = '1'; b.textContent = 'Tap again to clear everything'; } }
     else if (a === 'backup') {
       const code = 'P3P1.' + btoa(unescape(encodeURIComponent(JSON.stringify(plan))));
       try { await navigator.clipboard.writeText(code); toast('Backup code copied'); }
@@ -996,6 +1021,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       plan.entries = entries.concat(keep);
       plan.example = false;
       if (p.from && p.to) { plan.from = p.from; plan.to = p.to; plan.toSet = true; }
+      const now = new Date(); plan.wd = { at: now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), snap: Object.fromEntries(entries.map(e => [e.id, snap(e)])) };
       save(); s.remove(); render(); toast('Workday schedule added');
     };
   }
