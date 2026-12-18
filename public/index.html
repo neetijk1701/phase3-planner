@@ -530,7 +530,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       <div class="row"><button class="btn primary" data-act="add">Add rotation</button></div></header>`;
 
     if (plan.example) h += `<div class="banner"><span><b>This is an example plan,</b> not anyone's real schedule. It shows a student who made up a clerkship during Phase 3, then took remediation and a flex block.</span><button class="btn" data-act="clear-example">Clear it and start my own</button></div>`;
-    else if (!plan.entries.length) h += `<div class="banner"><span>Set your Phase 3 dates under "Your schedule," add what you've done or registered for, then plan the rest.</span><button class="btn" data-act="example">Show an example plan</button></div>`;
+    else if (!plan.entries.length) h += `<div class="banner"><span>Set your Phase 3 dates under "Your schedule," add what you've done or registered for, then plan the rest. Have Block Finder? Its <b>My blocks</b> view can fill this in from Workday.</span><button class="btn" data-act="example">Show an example plan</button></div>`;
 
     // Summary: credit weeks and the cushion
     h += `<section class="section" aria-labelledby="sum-h"><div class="section-head"><h2 id="sum-h">Graduation requirements</h2>
@@ -945,7 +945,59 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     const box = document.getElementById('code-box'); box.focus(); if (isCopy) box.select();
   }
 
+  // ---------- Import from Workday ----------
+  // Block Finder's "My blocks" view opens this page with the student's registrations in the address's
+  // #import= part. That part never reaches the server: it's read here, in the browser, and then cleared.
+  const WD_ALIAS = { 'MSS 8010': 'MEDINTER 8015', 'MSS 8015': 'MEDINTER 8016' };
+  function importEntries(p) {
+    const ty2attrs = { acr: ['ACR'], kisc: ['KISC'], elec: ['ELEC'], step: ['ELEC'], cap: ['ELEC'], oth: [] };
+    const out = [];
+    (p.e || []).forEach(([code0, name, ty, weeks, half, ym, status, long]) => {
+      const code = WD_ALIAS[code0] || code0;
+      const st = status === 'done' ? 'done' : 'registered';
+      const base = { id: uid(), status: st, away: code === 'MEDPHASE3 9998' || code === 'MEDPHASE3 9999' };
+      if (ty === 'flex' || ty === 'rem' || ty === 'p2') {
+        const sp = SPECIAL[ty];
+        out.push(Object.assign(base, { code: '', name: ty === 'flex' ? sp.label : name, attrs: sp.attrs.slice(), custom: true, special: ty, weeks: Math.max(1, weeks), half: weeks > 2 ? 'full' : half, ym, away: false }));
+        return;
+      }
+      const c = BY_CODE[code];
+      if (long) {
+        if (c && c.kind === 'Longitudinal') out.push(Object.assign(base, { code, name: c.name, attrs: c.attrs.slice(), weeks: c.units || weeks, half: 'full', ym: '' }));
+        else out.push(Object.assign(base, { code, name, attrs: ['ELEC'], custom: true, alongside: true, longitudinal: true, weeks: Math.max(1, weeks), half: 'full', ym: '' }));
+        return;
+      }
+      if (c) out.push(Object.assign(base, { code, name: c.name, attrs: c.attrs.slice(), weeks: Math.max(1, weeks), half: weeks > 2 ? 'full' : half, ym }));
+      else out.push(Object.assign(base, { code, name, attrs: (ty2attrs[ty] || ['ELEC']).slice(), custom: true, weeks: Math.max(1, weeks), half: weeks > 2 ? 'full' : half, ym }));
+    });
+    return out;
+  }
+  function checkImport() {
+    const m = location.hash.match(/^#import=([A-Za-z0-9_\-]+={0,2})$/);
+    if (!m) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    let p;
+    try { p = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { toast("That Workday import didn't come through. Try the button in Block Finder again."); return; }
+    if (!p || p.v !== 1 || !Array.isArray(p.e)) return;
+    const entries = importEntries(p);
+    const keep = plan.entries.filter(e => e.status === 'planned' && !plan.example);
+    let s = document.querySelector('.scrim'); if (!s) { s = document.createElement('div'); s.className = 'scrim'; document.body.appendChild(s); s.addEventListener('click', ev => { if (ev.target === s) s.remove(); }); }
+    const done = entries.filter(e => e.status === 'done').length;
+    s.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="im-h"><div class="section-head"><h2 id="im-h">Bring in your Workday schedule?</h2><button class="btn ghost" data-act="m-close">Close</button></div>
+      <p>Block Finder found <b>${plural(entries.length, 'rotation')}</b> in your Workday schedule history: ${done} completed and ${entries.length - done} registered, including flex time${p.from ? `, from ${ymLabel(p.from)} to ${ymLabel(p.to)}` : ''}.</p>
+      <p class="small muted">They'll replace the completed and registered rotations in this planner and set your Phase 3 dates.${keep.length ? ` Your ${plural(keep.length, 'planned rotation')} stay${keep.length === 1 ? 's' : ''}.` : ''} Nothing is uploaded: this stays in your browser.</p>
+      <div class="row"><button class="btn primary" id="im-go">Bring it in</button><button class="btn ghost" data-act="m-close">Not now</button></div></div>`;
+    document.getElementById('im-go').onclick = () => {
+      plan.entries = entries.concat(keep);
+      plan.example = false;
+      if (p.from && p.to) { plan.from = p.from; plan.to = p.to; plan.toSet = true; }
+      save(); s.remove(); render(); toast('Workday schedule added');
+    };
+  }
+  window.addEventListener('hashchange', checkImport);
+
   render();
+  checkImport();
   loadSheetRules();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 })();
