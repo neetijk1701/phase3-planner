@@ -1,3 +1,12 @@
+// PHASE 3 PLANNER — the server (a Cloudflare Worker)
+//
+// SECURITY: this server never receives anything about a student. It does two things:
+//   1. Serves the static files in public/ (the app runs entirely in the student's browser).
+//   2. /api/rules: fetches the requirement tabs of a public Google Sheet as CSV and returns them
+//      as JSON. It takes no input from the visitor (no query parameters are read), stores
+//      nothing, and only ever contacts docs.google.com for that one sheet.
+// A Block Finder import travels after the "#" in the address, which browsers never send here.
+//
 // Serves the site, plus /api/rules, which reads each tab of the requirements
 // Google Sheet as CSV. The app checks every row itself and keeps its last good
 // version of anything it can't read.
@@ -6,6 +15,7 @@
 const DEFAULT_SHEET_ID = "1b6QMkZBtEUT-d1O6UaZrPYWe9f3KoFOejfhZiTmnZio";
 const TABS = { requirements: "Requirements", settings: "Settings", checklist: "Checklist", dates: "Dates", notes: "Notes" };
 
+// Minimal CSV reader for Google's export: handles quoted cells, doubled quotes and line breaks inside quotes.
 function parseCSV(text) {
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++) {

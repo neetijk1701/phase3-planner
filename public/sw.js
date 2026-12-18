@@ -1,5 +1,9 @@
+// PHASE 3 PLANNER — offline support (a service worker)
+// Keeps a copy of the site's files in this browser so the planner opens without a connection.
+// SECURITY: it caches only the site's own files and its typeface. It never caches /api/rules or
+// anything about the student (the plan lives in localStorage, managed by the app itself).
 // Keeps an offline copy. Bump VERSION when you publish changes.
-const VERSION = "p3-v8";
+const VERSION = "p3-v9";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

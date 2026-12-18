@@ -1,3 +1,5 @@
+# Security headers for every page: keep the planner out of search engines, stop browsers from
+# guessing file types, and send no referring address to other sites.
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff

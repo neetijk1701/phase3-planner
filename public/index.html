@@ -341,6 +341,46 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
 ]</script>
 
 <script id="p3-js">
+/*
+ * PHASE 3 PLANNER — the app (everything the page does lives in this one script)
+ * ==============================================================================
+ *
+ * WHAT IT DOES
+ *   A student lays out their Phase 3 (64 weeks of 4-week blocks) month by month: what they've
+ *   completed, what they're registered for, and what they plan. The planner checks the plan
+ *   against the graduation requirements and shows how much flex time is left: the weeks not
+ *   needed for credit (Phase 3 is 64 weeks; 56 must be credit). Before a rotation is added, it
+ *   shows what that choice would do to the flex time left.
+ *
+ * WHERE THE DATA COMES FROM
+ *   - Requirements: built into this page (script "p3-rules"), then refreshed from the Google
+ *     Sheet "Phase 3 Planner requirements" through /api/rules (see src/worker.js). The sheet is
+ *     public course information; staff with edit access can change requirements there.
+ *   - Course list: built into this page (script "p3-catalog"), copied from the public Bulletin.
+ *   - The student's plan: typed in, brought in from Block Finder (an #import= link), or
+ *     restored from a backup code.
+ *
+ * SECURITY AND PRIVACY
+ *   Search this script for "SECURITY:" to find each point below in the code.
+ *   - The plan is saved only in this browser (localStorage). There are no accounts, no
+ *     database and no analytics. The page never sends the plan anywhere.
+ *   - The page's only requests: its own files, /api/rules (requirements; carries no student
+ *     data), and its typeface from Google Fonts.
+ *   - A Block Finder import arrives after the "#" in the address. Browsers never send that
+ *     part to the server. The page reads it, asks the student before using it, and removes it
+ *     from the address.
+ *   - Anything that arrives from outside (an import link, a backup code, the saved copy) is
+ *     checked by tidyPlan() before use, and all free text is escaped (esc) before display, so
+ *     a crafted link or code can't inject anything into the page.
+ *   - A backup code is the plan itself, encoded as text. It goes to the student's clipboard
+ *     only when they click "Copy backup code".
+ *
+ * NAMES IN THE CODE
+ *   "cushion" in the code = what the page calls "flex time left".
+ *   Entries: { id, code, name, attrs (course types like ELEC/ACR/KISC), weeks, half ('full' |
+ *   'ab' = weeks 1-2 | 'cd' = weeks 3-4), ym ('YYYY-MM', the block's month), status
+ *   ('done' | 'registered' | 'planned'), special ('flex' | 'rem' | 'p2'), away, ... }
+ */
 (() => {
   const appEl = document.getElementById('app');
 
@@ -363,8 +403,38 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
   let plan = load();
   let ui = { modal: null, rulesFrom: 'built-in' };
 
+  // SECURITY: a plan can come from outside this page's own code: a Block Finder import link, a
+  // pasted backup code, or this browser's saved copy. Anyone could craft a link or code, so every
+  // plan is passed through tidyPlan() before use. It forces each field that is later written into
+  // the page as-is (months, block halves, week counts, statuses, IDs, course types) into its
+  // expected form. Course names and codes are free text; they are always escaped (esc) when shown.
+  // isYM(x): is x a month in the form "YYYY-MM"? (A function declaration, so it exists before
+  // the plan is first loaded a few lines up.)
+  function isYM(x) { return typeof x === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(x); }
+  function tidyPlan(p) {
+    const out = Object.assign({ checks: {}, from: '', to: '', example: false }, p);
+    out.from = isYM(out.from) ? out.from : '';
+    out.to = isYM(out.to) ? out.to : '';
+    out.example = out.example === true;
+    if (!out.checks || typeof out.checks !== 'object' || Array.isArray(out.checks)) out.checks = {};
+    out.entries = (Array.isArray(out.entries) ? out.entries : []).filter(e => e && typeof e === 'object').map(e => {
+      const t = Object.assign({}, e);
+      if (typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id)) t.id = uid();
+      t.ym = isYM(t.ym) ? t.ym : '';
+      t.half = ['full', 'ab', 'cd'].includes(t.half) ? t.half : 'full';
+      t.weeks = Math.min(64, Math.max(1, Math.round(+t.weeks) || 4));
+      if (!['planned', 'registered', 'done'].includes(t.status)) t.status = 'planned';
+      if (t.special != null && !['flex', 'rem', 'p2'].includes(t.special)) delete t.special;
+      t.name = t.name == null ? '' : String(t.name);
+      t.code = t.code == null ? '' : String(t.code);
+      t.attrs = Array.isArray(t.attrs) ? t.attrs.filter(a => typeof a === 'string' && /^[A-Z0-9]{1,12}$/.test(a)) : [];
+      return t;
+    });
+    return out;
+  }
+  // The plan is saved only in this browser (localStorage), under KEY. Nothing is uploaded.
   function load() {
-    try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p && Array.isArray(p.entries)) return Object.assign({ checks: {}, from: '', to: '', example: false }, p); } catch (e) {}
+    try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p && Array.isArray(p.entries)) return tidyPlan(p); } catch (e) {}
     return { entries: [], checks: {}, from: '', to: '', example: false };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) {} }
@@ -427,8 +497,8 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     return (rule.tags || []).some(t => e.attrs.includes(t));
   }
 
-  // The cushion: the Phase 3 window has LEN weeks and CREDIT of them must be credit. Whatever is left
-  // is the cushion, and every non-credit week (flex, vacation, remediation, Phase 2 make-up, Step study
+  // Flex time left (called the "cushion" in the code): the Phase 3 window has LEN weeks and CREDIT of
+  // them must be credit. Whatever is left is the flex time, and every non-credit week (flex, vacation, remediation, Phase 2 make-up, Step study
   // over its limit) uses it up. Computed from the calendar so a longer or shorter window is handled too.
   function cushion(entries) {
     const win = window_(); const inWin = new Set(win);
@@ -522,6 +592,8 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
   }
 
   // Where the plan came from: a Block Finder import (and what changed since), or typed in by hand.
+  // On import, a snapshot of each entry is saved (plan.wd); comparing against it shows the student
+  // which rotations match Workday, which they've edited here, and which are only planned.
   const snap = e => JSON.stringify([e.code, e.name, e.attrs, e.weeks, e.half, e.ym, e.status, !!e.away]);
   const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   function wdState() {
@@ -559,7 +631,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     if (plan.example) h += `<div class="banner"><span><b>This is an example plan,</b> not anyone's real schedule. It shows a student who made up a clerkship during Phase 3, then took remediation and a flex block.</span><button class="btn" data-act="clear-example">Clear it and start my own</button></div>`;
     else if (!plan.entries.length) h += `<div class="banner"><span>Set your Phase 3 dates under "Your schedule," add what you've done or registered for, then plan the rest. Have Block Finder? Its <b>My blocks</b> view can fill this in from Workday.</span><button class="btn" data-act="example">Show an example plan</button></div>`;
 
-    // Summary: credit weeks and the cushion
+    // Summary: credit weeks and the flex time left
     h += `<section class="section" aria-labelledby="sum-h"><div class="section-head"><h2 id="sum-h">Graduation requirements</h2>
       <div class="legend"><span style="--c:var(--done)">Completed</span><span style="--c:var(--reg)">Registered</span><span style="--c:var(--plan)">Planned (not in Workday)</span></div></div>
       <div class="sumgrid">
@@ -597,8 +669,8 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       full.forEach(e => h += `<div class="slot s-full">${chip(e, ev.conflict, e.ym !== ym)}</div>`);
       ab.forEach(e => h += `<div class="slot s-ab">${chip(e, ev.conflict)}</div>`);
       cd.forEach(e => h += `<div class="slot s-cd">${chip(e, ev.conflict)}</div>`);
-      if (abFree) h += `<div class="slot s-ab"><button class="add" data-act="add" data-ym="${ym}" data-half="ab">+ Add weeks 1–2</button></div>`;
-      if (cdFree) h += `<div class="slot s-cd"><button class="add" data-act="add" data-ym="${ym}" data-half="cd">+ Add weeks 3–4</button></div>`;
+      if (abFree) h += `<div class="slot s-ab"><button class="add" data-act="add" data-ym="${esc(ym)}" data-half="ab">+ Add weeks 1–2</button></div>`;
+      if (cdFree) h += `<div class="slot s-cd"><button class="add" data-act="add" data-ym="${esc(ym)}" data-half="cd">+ Add weeks 3–4</button></div>`;
       h += `</div>`;
     });
     h += `</div>${sidebar()}</div></section>`;
@@ -711,7 +783,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     return { entry: e };
   }
 
-  // What this rotation does to the cushion, shown before it's saved.
+  // What this rotation would do to the flex time left, shown before it's saved.
   function previewLine(d) {
     const tmp = Object.assign({}, d, { ym: d.ym || window_()[0], half: d.half || 'ab' });
     const b = buildEntry(Object.assign(tmp, { name: tmp.name || 'x' }), ui.modal.id || '__draft');
@@ -806,7 +878,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
 
   // ---------- Example plan ----------
   // A made-up student who made up a clerkship in Phase 3, then took remediation and a flex block:
-  // 52 credit weeks fit, so they are 4 short, which is the case the cushion warning is for.
+  // 52 credit weeks fit, so they are 4 short, which is the case the "weeks short" warning is for.
   function examplePlan() {
     const s = window_()[0]; const at = n => ymAdd(s, n);
     const mk = (code, n, half, status, extra) => { const c = BY_CODE[code]; return Object.assign({ id: uid(), code, name: c.name, attrs: c.attrs.slice(), weeks: c.units || 4, half, ym: at(n), status, away: false }, extra || {}); };
@@ -897,6 +969,8 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     const nt = t('notes'); if (nt) next.notes = nt.map(r => norm(r[0])).filter(Boolean);
     return next;
   }
+  // SECURITY: the only data request the page makes. /api/rules returns the requirements (public
+  // course information). Nothing about the student is sent; the last good copy is kept in this browser.
   async function loadSheetRules() {
     try { const saved = JSON.parse(localStorage.getItem(RKEY) || 'null'); if (saved && Array.isArray(saved.rules) && saved.rules.length) { RULES = saved; render(); } } catch (e) {}
     try {
@@ -938,6 +1012,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     else if (a === 'example') { plan.entries = examplePlan(); plan.example = true; delete plan.wd; save(); render(); }
     else if (a === 'clear-example') { plan.entries = []; plan.example = false; delete plan.wd; save(); render(); }
     else if (a === 'wipe') { if (b.dataset.confirm) { plan.entries = []; plan.checks = {}; plan.example = false; delete plan.wd; save(); render(); toast('Plan cleared'); } else { b.dataset.confirm = '1'; b.textContent = 'Tap again to clear everything'; } }
+    // SECURITY: the backup code is the plan, encoded as text; it goes to the clipboard only on this click.
     else if (a === 'backup') {
       const code = 'P3P1.' + btoa(unescape(encodeURIComponent(JSON.stringify(plan))));
       try { await navigator.clipboard.writeText(code); toast('Backup code copied'); }
@@ -946,7 +1021,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     else if (a === 'restore') showCodeBox('', false);
     else if (a === 'do-restore') {
       const t = (document.getElementById('code-box').value || '').trim();
-      try { const p = JSON.parse(decodeURIComponent(escape(atob(t.replace(/^P3P1\./, ''))))); if (!Array.isArray(p.entries)) throw 0; plan = Object.assign({ checks: {}, from: '', to: '', example: false }, p); save(); render(); toast('Plan restored'); }
+      try { const p = JSON.parse(decodeURIComponent(escape(atob(t.replace(/^P3P1\./, ''))))); if (!Array.isArray(p.entries)) throw 0; plan = tidyPlan(p); save(); render(); toast('Plan restored'); }
       catch (e) { document.getElementById('code-err').textContent = "That code didn't work. Copy the whole code and try again."; }
     }
   });
@@ -978,6 +1053,11 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
   // ---------- Import from Workday ----------
   // Block Finder's "My blocks" view opens this page with the student's registrations in the address's
   // #import= part. That part never reaches the server: it's read here, in the browser, and then cleared.
+  // SECURITY: the student is asked before anything is replaced, and the import is checked with
+  // tidyPlan() first, since anyone could make such a link.
+  // Format (from Block Finder): base64url JSON {v:1, from:'YYYY-MM', to:'YYYY-MM', e:[[code, title,
+  // type, weeks, half, 'YYYY-MM', 'done'|'reg', longitudinal 0/1], ...]}. Completed and registered
+  // rotations are replaced; the student's planned ones are kept.
   const WD_ALIAS = { 'MSS 8010': 'MEDINTER 8015', 'MSS 8015': 'MEDINTER 8016' };
   function importEntries(p) {
     const ty2attrs = { acr: ['ACR'], kisc: ['KISC'], elec: ['ELEC'], step: ['ELEC'], cap: ['ELEC'], oth: [] };
@@ -1009,7 +1089,10 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     let p;
     try { p = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { toast("That Workday import didn't come through. Try the button in Block Finder again."); return; }
     if (!p || p.v !== 1 || !Array.isArray(p.e)) return;
-    const entries = importEntries(p);
+    // SECURITY: the link could have been made by anyone, so check it like a pasted backup code.
+    if (!isYM(p.from)) p.from = '';
+    if (!isYM(p.to)) p.to = '';
+    const entries = tidyPlan({ entries: importEntries(p) }).entries;
     const keep = plan.entries.filter(e => e.status === 'planned' && !plan.example);
     let s = document.querySelector('.scrim'); if (!s) { s = document.createElement('div'); s.className = 'scrim'; document.body.appendChild(s); s.addEventListener('click', ev => { if (ev.target === s) s.remove(); }); }
     const done = entries.filter(e => e.status === 'done').length;
