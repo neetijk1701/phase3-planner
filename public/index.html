@@ -178,7 +178,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
 <body>
 <main id="app" aria-live="polite"><p class="muted">Loading the planner…</p></main>
 
-<script id="p3-rules" type="application/json">{"reviewed": "2026-10-28", "source": "Washington University Bulletin 2026–27, Doctor of Medicine (public)", "calendar": {"start": "2026-01", "end": "2027-04"}, "rules": [{"id": "acr", "label": "Advanced Clinical Rotations (ACRs)", "kind": "min", "weeks": 12, "all": false, "tags": ["ACR"], "codes": [], "away": "any", "note": "Three 4-week ACRs, including the Internal Medicine ACR. The bulletin says the remaining two must be completed at WashU."}, {"id": "imacr", "label": "Internal Medicine ACR", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDICINE 9100"], "away": "any", "note": ""}, {"id": "kisc", "label": "KISCs", "kind": "min", "weeks": 8, "all": false, "tags": ["KISC"], "codes": [], "away": "any", "note": "MSTP students take none."}, {"id": "elec", "label": "Electives", "kind": "min", "weeks": 32, "all": false, "tags": ["ELEC"], "codes": [], "away": "any", "note": "Away electives and up to 4 weeks of Step 2 study count here."}, {"id": "cap", "label": "Phase 3 Capstone", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8040"], "away": "any", "note": ""}, {"id": "step", "label": "Step 2 study", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8010"], "away": "any", "note": "Step 1 study now happens before Phase 3. Counts toward electives; weeks over the limit don't count."}, {"id": "away", "label": "Away electives", "kind": "max", "weeks": 12, "all": false, "tags": [], "codes": ["MEDPHASE3 9998"], "away": "any", "note": ""}, {"id": "intl", "label": "International away electives", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 9999"], "away": "any", "note": ""}], "checklist": ["Pass the Comprehensive Clinical Exam (MEDICINE 8330)", "Take USMLE Step 1 before graduation", "Take USMLE Step 2 CK before graduation"], "deadlines": [], "notes": ["Phase 3 is 64 weeks. 56 must be credit (ACRs, KISCs, electives, Capstone); the other 8 are the cushion.", "Flex time, vacation, remediation and Phase 2 make-up all take up Phase 3 time without earning Phase 3 credit, so they all use up the cushion."], "length": 64, "credit": 56}</script>
+<script id="p3-rules" type="application/json">{"reviewed": "2026-10-28", "source": "Washington University Bulletin 2026–27, Doctor of Medicine (public)", "calendar": {"start": "2026-01", "end": "2027-04"}, "rules": [{"id": "acr", "label": "Advanced Clinical Rotations (ACRs)", "kind": "min", "weeks": 12, "all": false, "tags": ["ACR"], "codes": [], "away": "any", "note": "Three 4-week ACRs, including the Internal Medicine ACR. The bulletin says the remaining two must be completed at WashU."}, {"id": "imacr", "label": "Internal Medicine ACR", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDICINE 9100"], "away": "any", "note": ""}, {"id": "kisc", "label": "KISCs", "kind": "min", "weeks": 8, "all": false, "tags": ["KISC"], "codes": [], "away": "any", "note": "MSTP students take none."}, {"id": "elec", "label": "Electives", "kind": "min", "weeks": 32, "all": false, "tags": ["ELEC"], "codes": [], "away": "any", "note": "Away electives and up to 4 weeks of Step 2 study count here."}, {"id": "cap", "label": "Phase 3 Capstone", "kind": "min", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8040"], "away": "any", "note": ""}, {"id": "step", "label": "Step 2 study", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 8010"], "away": "any", "note": "Step 1 study now happens before Phase 3. Counts toward electives; weeks over the limit don't count.", "from": "2027-01"}, {"id": "away", "label": "Away electives", "kind": "max", "weeks": 12, "all": false, "tags": [], "codes": ["MEDPHASE3 9998"], "away": "any", "note": ""}, {"id": "intl", "label": "International away electives", "kind": "max", "weeks": 4, "all": false, "tags": [], "codes": ["MEDPHASE3 9999"], "away": "any", "note": ""}], "checklist": ["Pass the Comprehensive Clinical Exam (MEDICINE 8330)", "Take USMLE Step 1 before graduation", "Take USMLE Step 2 CK before graduation"], "deadlines": [], "notes": ["Phase 3 is 64 weeks. 56 must be credit (ACRs, KISCs, electives, Capstone); the other 8 are the cushion.", "Flex time, vacation, remediation and Phase 2 make-up all take up Phase 3 time without earning Phase 3 credit, so they all use up the cushion."], "length": 64, "credit": 56}</script>
 
 <script id="p3-catalog" type="application/json">[
 ["ANESTH 8000","General Anesthesiology (Clinical Elective)","4","ELEC FOURWO"],
@@ -389,6 +389,9 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     return out.sort();
   };
 
+  // A rule with "from" only applies to students whose Phase 3 starts in or after that month (e.g. a new limit for later classes).
+  const activeRules = () => RULES.rules.filter(r => !r.from || ymCmp(window_()[0], r.from) >= 0);
+
   // ---------- Entry facts ----------
   const NONCREDIT = ['FLEX', 'REM', 'P2'];
   const isNonCredit = e => e.attrs.some(a => NONCREDIT.includes(a));
@@ -439,7 +442,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     entries.filter(e => !isNonCredit(e)).forEach(e => { creditS[e.status] += e.weeks; });
     // Weeks over an "at most" limit don't count as credit.
     let excess = 0; const overs = [];
-    RULES.rules.filter(r => r.kind === 'max').forEach(r => {
+    activeRules().filter(r => r.kind === 'max').forEach(r => {
       const s = entries.filter(e => !isNonCredit(e) && matches(r, e)).reduce((a, e) => a + e.weeks, 0);
       if (s > r.weeks) { excess += s - r.weeks; overs.push({ label: r.label, weeks: s - r.weeks }); }
     });
@@ -451,7 +454,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
   }
 
   function evaluate() {
-    const rules = RULES.rules.filter(r => !r.all).map(r => {
+    const rules = activeRules().filter(r => !r.all).map(r => {
       const s = { done: 0, registered: 0, planned: 0 };
       plan.entries.forEach(e => { if (matches(r, e)) s[e.status] += e.weeks; });
       const sum = s.done + s.registered + s.planned;
@@ -638,7 +641,7 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     const base = `<div class="rl"><span>Phase 3 length</span><span class="rv">${LEN()} wk</span><span class="rd">${winMonths()} months of 4-week blocks. Set your own dates under "Your schedule."</span></div>
       <div class="rl"><span>Credit weeks required</span><span class="rv">At least ${CREDIT()} wk</span><span class="rd">ACRs, KISCs, electives and the Capstone. Longitudinal electives count too.</span></div>
       <div class="rl"><span>Cushion</span><span class="rv">${LEN() - CREDIT()} wk</span><span class="rd">Flex, vacation, remediation, Phase 2 make-up and weeks over a limit all use it up.</span></div>`;
-    let h = `<div class="panel"><div class="rules-list">${base}${RULES.rules.filter(r => !r.all).map(r => `<div class="rl"><span>${esc(r.label)}</span><span class="rv">${r.kind === 'max' ? 'At most' : 'At least'} ${r.weeks} wk</span><span class="rd">Counts: ${esc(ruleLine(r))}${r.note ? ' · ' + esc(r.note) : ''}</span></div>`).join('')}</div></div>`;
+    let h = `<div class="panel"><div class="rules-list">${base}${RULES.rules.filter(r => !r.all).map(r => `<div class="rl"${r.from && ymCmp(window_()[0], r.from) < 0 ? ' style="opacity:.55"' : ''}><span>${esc(r.label)}</span><span class="rv">${r.kind === 'max' ? 'At most' : 'At least'} ${r.weeks} wk</span><span class="rd">Counts: ${esc(ruleLine(r))}${r.note ? ' · ' + esc(r.note) : ''}${r.from ? ' · Applies if your Phase 3 starts in ' + esc(ymLabel(r.from)) + ' or later' + (ymCmp(window_()[0], r.from) < 0 ? ', so not to you.' : '.') : ''}</span></div>`).join('')}</div></div>`;
     if (RULES.notes.length) h += `<div class="notes">${RULES.notes.map(n => `<p class="muted">${esc(n)}</p>`).join('')}</div>`;
     return h;
   }
@@ -835,7 +838,9 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
     const codes = norm(r[5]).split(',').map(c => c.trim().toUpperCase().replace(/\s+/g, ' ')).filter(Boolean);
     if (codes.some(c => !/^[A-Z0-9]+ \d{4}$/.test(c))) return null;
     if (!all && !tags.length && !codes.length) return null;
-    return { id, label, kind: type === 'at least' ? 'min' : 'max', weeks: +weeks, all, tags, codes, away: where, note: norm(r[7]) };
+    const from = ym(r[8]);
+    if (norm(r[8]) && !from) return null;
+    return Object.assign({ id, label, kind: type === 'at least' ? 'min' : 'max', weeks: +weeks, all, tags, codes, away: where, note: norm(r[7]) }, from ? { from } : {});
   }
   function applySheet(tabs, prev) {
     const next = JSON.parse(JSON.stringify(prev));
