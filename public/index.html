@@ -109,6 +109,7 @@ details.more summary{cursor:pointer;width:max-content}
 .mrow{border-top:1px solid var(--line);min-height:52px}
 .mrow .mlab{grid-column:1;grid-row:1 / span 6;font-weight:700;font-size:14px;padding-top:6px;font-variant-numeric:tabular-nums}
 .mrow .mlab small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.mrow .mlab .cut{display:block;font-weight:600;color:#b35c00;font-size:11.5px;margin-top:2px}
 .slot{min-width:0}
 .s-full{grid-column:2 / span 2}.s-ab{grid-column:2}.s-cd{grid-column:3}
 .chip{display:flex;flex-direction:column;gap:1px;text-align:left;width:100%;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:7px;background:var(--surface);padding:5px 9px;min-width:0}
@@ -440,6 +441,28 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) {} }
 
   // ---------- Month helpers ----------
+  // Registration deadlines. Phase 3 blocks are 28 days: the fall run starts on the first Monday on
+  // or after July 1, the spring run on the second Monday of January (these match the school's Course
+  // Availability Overview Report, e.g. Jul 6 2026, Nov 23 2026, Jan 11 2027, May 31 2027). Workday
+  // self-enrollment closes four weeks before each rotation starts (Keystone's Workday onboarding
+  // course), so weeks 1-2 close 28 days before the block and weeks 3-4 close 14 days before.
+  // Everything here is local date arithmetic; nothing is fetched.
+  const DAYMS = 864e5;
+  const utcDay = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / DAYMS);
+  function blockStart(ym) {
+    const [y, m] = ym.split('-').map(Number);
+    if (m >= 7) { let d = utcDay(y, 7, 1); while (new Date(d * DAYMS).getUTCDay() !== 1) d++; return d + 28 * (m - 7); }
+    let d = utcDay(y, 1, 1); while (new Date(d * DAYMS).getUTCDay() !== 1) d++; d += 7; return d + 28 * (m - 1);
+  }
+  function cutLabel(ym) {
+    const n = new Date(), today = utcDay(n.getFullYear(), n.getMonth() + 1, n.getDate());
+    const s = blockStart(ym), md = d => { const x = new Date(d * DAYMS); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate(); };
+    if (today >= s) return '';                                 // already started
+    if (today >= s - 14) return 'Self-enrollment closed';
+    if (today >= s - 28) return 'Wk 1–2 closed · wk 3–4 close ' + md(s - 14);
+    if (s - 28 - today <= 28) return 'Enrollment closes ' + md(s - 28);
+    return '';                                                 // more than four weeks before it closes
+  }
   const ymAdd = (ym, n) => { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return y + '-' + String(m).padStart(2, '0'); };
   const ymLabel = ym => { const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1] + ' ' + y; };
   const ymCmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -665,7 +688,8 @@ textarea.code{font:12px/1.4 var(--mono);min-height:70px;width:100%}
       const abFree = !full.length && !ab.length, cdFree = !full.length && !cd.length;
       const [y, m] = ym.split('-');
       const out = !cu.win.includes(ym);
-      h += `<div class="mrow${out ? ' outside' : ''}"><div class="mlab">${MONTHS[+m - 1]}<small>${y}${out ? ' · outside Phase 3' : ''}</small></div>`;
+      const cut = out ? '' : cutLabel(ym);
+      h += `<div class="mrow${out ? ' outside' : ''}"><div class="mlab">${MONTHS[+m - 1]}<small>${y}${out ? ' · outside Phase 3' : ''}</small>${cut ? `<span class="cut" title="Workday self-enrollment closes four weeks before each rotation starts">${cut}</span>` : ''}</div>`;
       full.forEach(e => h += `<div class="slot s-full">${chip(e, ev.conflict, e.ym !== ym)}</div>`);
       ab.forEach(e => h += `<div class="slot s-ab">${chip(e, ev.conflict)}</div>`);
       cd.forEach(e => h += `<div class="slot s-cd">${chip(e, ev.conflict)}</div>`);
